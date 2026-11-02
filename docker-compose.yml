@@ -1,0 +1,22 @@
+# Device side builds straight from the gateway repo, so a clean clone of this repo is enough.
+x-gateway: &gateway https://github.com/vsntll/Embedded-Telemetry-Gateway.git#master
+
+services:
+  renode:
+    build:
+      context: *gateway
+      dockerfile: renode/Dockerfile
+    ports:
+      - "12347:12347" # firmware shell (USART1)
+    restart: unless-stopped
+
+  bridge:
+    build:
+      context: https://github.com/vsntll/Embedded-Telemetry-Gateway.git#master:host
+    environment:
+      RENODE_HOST: renode
+    ports:
+      - "12346:12346"
+    depends_on:
+      - renode
+    restart: unless-stopped # exits when Renode drops; restart reconnects
