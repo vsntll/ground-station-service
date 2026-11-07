@@ -1,5 +1,6 @@
 package dev.groundstation.ingest;
 
+import dev.groundstation.alert.AlertService;
 import dev.groundstation.domain.Pass;
 import dev.groundstation.domain.PassRepository;
 import dev.groundstation.domain.RawFrame;
@@ -24,13 +25,16 @@ public class TelemetryService {
     private final PassRepository passes;
     private final TelemetryRepository telemetry;
     private final JsonMapper json;
+    private final AlertService alerts;
     private final Clock clock;
     private volatile Long passId;
 
-    public TelemetryService(PassRepository passes, TelemetryRepository telemetry, JsonMapper json) {
+    public TelemetryService(PassRepository passes, TelemetryRepository telemetry, JsonMapper json,
+                            AlertService alerts) {
         this.passes = passes;
         this.telemetry = telemetry;
         this.json = json;
+        this.alerts = alerts;
         this.clock = Clock.systemUTC();
     }
 
@@ -58,6 +62,7 @@ public class TelemetryService {
         TelemetryEntity saved = telemetry.save(new TelemetryEntity(passId, t.typeName(), raw.receivedAt(),
                 HexFormat.of().formatHex(raw.payload()), json.writeValueAsString(t)));
         passes.incrementOk(passId);
+        if (t instanceof Telemetry.Sensor s) alerts.check(s, saved.getId(), raw.receivedAt());
         log.info("Decoded {}", t);
         return saved;
     }

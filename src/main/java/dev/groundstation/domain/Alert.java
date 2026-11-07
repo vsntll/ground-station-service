@@ -18,6 +18,7 @@ public class Alert {
     private Double limitHigh;
     private String severity;
     private Instant raisedAt;
+    private Instant clearedAt;
 
     protected Alert() {
     }
@@ -41,4 +42,5 @@ public class Alert {
     public Double getLimitHigh() { return limitHigh; }
     public String getSeverity() { return severity; }
     public Instant getRaisedAt() { return raisedAt; }
+    public Instant getClearedAt() { return clearedAt; }
 }

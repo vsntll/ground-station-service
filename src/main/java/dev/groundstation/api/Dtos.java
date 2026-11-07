@@ -28,10 +28,10 @@ public final class Dtos {
     }
 
     public record AlertDto(long id, long telemetryId, String field, double value, Double limitLow, Double limitHigh,
-                           String severity, Instant raisedAt) {
+                           String severity, Instant raisedAt, Instant clearedAt) {
         static AlertDto of(Alert a) {
             return new AlertDto(a.getId(), a.getTelemetryId(), a.getField(), a.getValue(), a.getLimitLow(),
-                    a.getLimitHigh(), a.getSeverity(), a.getRaisedAt());
+                    a.getLimitHigh(), a.getSeverity(), a.getRaisedAt(), a.getClearedAt());
         }
     }
 
