@@ -20,3 +20,33 @@ services:
     depends_on:
       - renode
     restart: unless-stopped # exits when Renode drops; restart reconnects
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: groundstation
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-dev}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d groundstation"]
+      interval: 5s
+      retries: 10
+
+  service:
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/groundstation
+      DB_PASSWORD: ${DB_PASSWORD:-dev}
+      GATEWAY_HOST: bridge
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      bridge:
+        condition: service_started
+
+volumes:
+  pgdata:
