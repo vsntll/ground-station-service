@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DecoderTest {
 
     final DecoderRegistry registry = new DecoderRegistry(
-            List.of(new PingDecoder(), new StatusDecoder(), new SpiDataDecoder(), new ErrorDecoder()));
+            List.of(new PingDecoder(), new StatusDecoder(), new SpiDataDecoder(), new ErrorDecoder(), new SensorDecoder()));
 
     static RawFrame frame(int type, String hex) {
         return new RawFrame(type, HexFormat.of().parseHex(hex), Instant.EPOCH);
@@ -48,5 +48,12 @@ class DecoderTest {
     @Test
     void unknownTypeIsEmpty() {
         assertThat(registry.decode(frame(0x05, "00"))).isEmpty();
+    }
+
+    // Vector captured from the live firmware right after "inject overspeed".
+    @Test
+    void sensorDecodesSignedFields() {
+        assertThat(registry.decode(frame(0x06, "0eaf1b5864ff6205")))
+                .contains(new Telemetry.Sensor(3759, 700.0, 100, -158, 0x05));
     }
 }
