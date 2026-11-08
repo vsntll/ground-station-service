@@ -27,18 +27,21 @@ public class GatewayClient implements SmartLifecycle {
     private final DecoderRegistry decoders;
     private final TelemetryService service;
     private final MeterRegistry meters;
+    private final HmacVerifier hmac;
     private volatile boolean running;
     private volatile Socket socket;
     private Thread thread;
 
     public GatewayClient(@Value("${gateway.host:localhost}") String host,
                          @Value("${gateway.port:12346}") int port,
+                         @Value("${gateway.hmac-key}") String hmacKey,
                          DecoderRegistry decoders, TelemetryService service, MeterRegistry meters) {
         this.host = host;
         this.port = port;
         this.decoders = decoders;
         this.service = service;
         this.meters = meters;
+        this.hmac = new HmacVerifier(hmacKey);
     }
 
     @Override
@@ -87,7 +90,7 @@ public class GatewayClient implements SmartLifecycle {
     }
 
     private void read(InputStream in) throws IOException {
-        FrameParser parser = new FrameParser(this::reject, Clock.systemUTC());
+        FrameParser parser = new FrameParser(this::reject, Clock.systemUTC(), hmac);
         byte[] buf = new byte[512];
         int n;
         while ((n = in.read(buf)) != -1) {

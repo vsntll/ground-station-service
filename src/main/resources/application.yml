@@ -13,6 +13,13 @@ spring:
 gateway:
   host: ${GATEWAY_HOST:localhost}
   port: ${GATEWAY_PORT:12346}
+  hmac-key: ${GATEWAY_HMAC_KEY}  # required; must match the firmware's HMAC_KEY build flag
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
 
 # Limits from vsntll/Gas-Turbine-Speed-Governor requirements, scaled to 3600 rpm rated.
 # Exhaust temp and valve limits are not in that spec; they match the firmware's EGT model.

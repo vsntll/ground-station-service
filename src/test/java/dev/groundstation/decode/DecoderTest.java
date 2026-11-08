@@ -17,7 +17,7 @@ class DecoderTest {
             List.of(new PingDecoder(), new StatusDecoder(), new SpiDataDecoder(), new ErrorDecoder(), new SensorDecoder()));
 
     static RawFrame frame(int type, String hex) {
-        return new RawFrame(type, HexFormat.of().parseHex(hex), Instant.EPOCH);
+        return new RawFrame(type, 0, HexFormat.of().parseHex(hex), Instant.EPOCH);
     }
 
     // Vectors: real captured payloads, expected values from host/log_parser output.
