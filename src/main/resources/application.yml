@@ -1,0 +1,34 @@
+spring:
+  application:
+    name: ground-station-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/groundstation}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:dev}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+gateway:
+  host: ${GATEWAY_HOST:localhost}
+  port: ${GATEWAY_PORT:12346}
+
+# Limits from vsntll/Gas-Turbine-Speed-Governor requirements, scaled to 3600 rpm rated.
+# Exhaust temp and valve limits are not in that spec; they match the firmware's EGT model.
+limits:
+  sensor:
+    shaftSpeed:      # REQ-3: peak deviation <= 5% of rated
+      low: 3420
+      high: 3780
+      severity: CRITICAL
+    setpointError:   # REQ-4: speed error <= 2% under noise
+      low: -72
+      high: 72
+      severity: WARNING
+    exhaustTemp:     # degC; normal band is roughly 400-700 across 0-100% valve
+      high: 650
+      severity: CRITICAL
+    fuelValve:       # % open; sustained saturation means the governor has no authority left
+      high: 95
+      severity: WARNING
