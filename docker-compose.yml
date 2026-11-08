@@ -6,6 +6,8 @@ services:
     build:
       context: *gateway
       dockerfile: renode/Dockerfile
+      args:
+        HMAC_KEY: ${GATEWAY_HMAC_KEY:-dev-only-hmac-key-change-me}
     ports:
       - "12347:12347" # firmware shell (USART1)
     restart: unless-stopped
@@ -15,8 +17,10 @@ services:
       context: https://github.com/vsntll/Embedded-Telemetry-Gateway.git#master:host
     environment:
       RENODE_HOST: renode
+      INJECT_PORT: "12348" # forged-frame demo only (scripts/forge_frame.py in the gateway repo)
     ports:
       - "12346:12346"
+      - "12348:12348"
     depends_on:
       - renode
     restart: unless-stopped # exits when Renode drops; restart reconnects
@@ -40,6 +44,7 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/groundstation
       DB_PASSWORD: ${DB_PASSWORD:-dev}
       GATEWAY_HOST: bridge
+      GATEWAY_HMAC_KEY: ${GATEWAY_HMAC_KEY:-dev-only-hmac-key-change-me}
     ports:
       - "8080:8080"
     depends_on:
