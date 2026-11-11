@@ -1,0 +1,40 @@
+# Traefik (bundled with k3s). No host rule, so it serves the instance's public IP;
+# Rancher's ingress is host-specific and takes precedence for its own hostname.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ground-service
+  namespace: ground-station
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: ground-service
+                port:
+                  number: 8080
+          - path: /swagger-ui.html # Prefix matches whole segments, so this needs its own rule
+            pathType: Exact
+            backend:
+              service:
+                name: ground-service
+                port:
+                  number: 8080
+          - path: /swagger-ui
+            pathType: Prefix
+            backend:
+              service:
+                name: ground-service
+                port:
+                  number: 8080
+          - path: /v3/api-docs
+            pathType: Prefix
+            backend:
+              service:
+                name: ground-service
+                port:
+                  number: 8080
