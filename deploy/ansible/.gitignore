@@ -1,0 +1,3 @@
+# Secrets and per-run output
+vault.yml
+kubeconfig-*.yaml

@@ -1,0 +1,5 @@
+# Copy to vault.yml, fill in, then encrypt:  ansible-vault encrypt group_vars/all/vault.yml
+vault_db_password: change-me
+# Must match the key baked into ghcr.io/vsntll/gateway-renode (the demo default unless you rebuild it).
+vault_gateway_hmac_key: dev-only-hmac-key-change-me
+vault_rancher_bootstrap_password: change-me-at-least-12-chars

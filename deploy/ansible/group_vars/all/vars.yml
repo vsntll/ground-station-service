@@ -1,0 +1,21 @@
+aws_region: us-east-1
+# m7i-flex.large (2 vCPU, 8 GB) is free-tier eligible; Rancher + k3s + Renode + Postgres + Java won't fit in 1-2 GB.
+instance_type: m7i-flex.large
+root_volume_gb: 30
+instance_name: ground-station
+ssh_key_name: ground-station          # an EC2 key pair you created in this region
+ssh_private_key: ~/.ssh/ground-station.pem
+ansible_user: ubuntu
+ansible_ssh_private_key_file: "{{ ssh_private_key }}"
+
+k3s_version: v1.37.3+k3s1             # Rancher 2.16.0 supports Kubernetes < 1.38
+cert_manager_version: v1.21.3
+rancher_version: 2.16.0
+rancher_hostname: "rancher.{{ ansible_host }}.sslip.io"
+kubeconfig: /etc/rancher/k3s/k3s.yaml
+swap_size_mb: 4096
+
+# Secrets come from vault.yml (see vault.example.yml).
+db_password: "{{ vault_db_password }}"
+gateway_hmac_key: "{{ vault_gateway_hmac_key }}"
+rancher_bootstrap_password: "{{ vault_rancher_bootstrap_password }}"
