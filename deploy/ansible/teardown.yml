@@ -1,0 +1,24 @@
+# Terminates the instance and deletes its security group so nothing is left billing.
+- name: Tear down the ground station
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Terminate the instance (its EBS root volume is deleted with it)
+      amazon.aws.ec2_instance:
+        region: "{{ aws_region }}"
+        state: absent
+        filters:
+          "tag:Name": "{{ instance_name }}"
+        wait: true
+
+    - name: Delete the security group
+      amazon.aws.ec2_security_group:
+        region: "{{ aws_region }}"
+        name: "{{ instance_name }}"
+        state: absent
+
+    - name: Remove the inventory
+      ansible.builtin.file:
+        path: "{{ playbook_dir }}/inventory/hosts.ini"
+        state: absent

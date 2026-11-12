@@ -1,0 +1,77 @@
+# Creates the security group and EC2 instance, then writes inventory/hosts.ini.
+- name: Provision the ground station EC2 instance
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Look up this machine's public IP (the only source allowed in)
+      ansible.builtin.uri:
+        url: https://checkip.amazonaws.com
+        return_content: true
+      register: my_ip
+
+    - name: Find the latest Ubuntu 24.04 AMI
+      amazon.aws.ec2_ami_info:
+        region: "{{ aws_region }}"
+        owners: ["099720109477"] # Canonical
+        filters:
+          name: ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*
+          state: available
+      register: amis
+
+    - name: Security group allowing SSH, HTTP, HTTPS from this IP only
+      amazon.aws.ec2_security_group:
+        region: "{{ aws_region }}"
+        name: "{{ instance_name }}"
+        description: Ground station demo
+        rules:
+          - { proto: tcp, ports: [22, 80, 443], cidr_ip: "{{ my_ip.content | trim }}/32" }
+        tags:
+          Name: "{{ instance_name }}"
+      register: sg
+
+    - name: Launch the instance (exact_count keeps re-runs from adding more)
+      amazon.aws.ec2_instance:
+        region: "{{ aws_region }}"
+        name: "{{ instance_name }}"
+        instance_type: "{{ instance_type }}"
+        image_id: "{{ (amis.images | sort(attribute='creation_date') | last).image_id }}"
+        key_name: "{{ ssh_key_name }}"
+        security_group: "{{ sg.group_id }}"
+        network:
+          assign_public_ip: true
+        volumes:
+          - device_name: /dev/sda1
+            ebs:
+              volume_size: "{{ root_volume_gb }}"
+              volume_type: gp3
+              delete_on_termination: true
+        exact_count: 1
+        filters:
+          "tag:Name": "{{ instance_name }}"
+          instance-state-name: [pending, running, stopping, stopped]
+        state: running
+        wait: true
+      register: ec2
+
+    - name: Pick the instance's public IP
+      ansible.builtin.set_fact:
+        public_ip: "{{ (ec2.instances | first).public_ip_address }}"
+
+    - name: Write the inventory
+      ansible.builtin.copy:
+        dest: "{{ playbook_dir }}/inventory/hosts.ini"
+        mode: "0644"
+        content: |
+          [ground_station]
+          {{ instance_name }} ansible_host={{ public_ip }}
+
+    - name: Wait for SSH
+      ansible.builtin.wait_for:
+        host: "{{ public_ip }}"
+        port: 22
+        timeout: 300
+
+    - name: Next step
+      ansible.builtin.debug:
+        msg: "Provisioned {{ public_ip }}. Run: ansible-playbook site.yml --ask-vault-pass"
