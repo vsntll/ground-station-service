@@ -1,0 +1,36 @@
+- name: Update packages
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+    upgrade: dist
+
+- name: Install time sync and pip
+  ansible.builtin.apt:
+    name: [chrony, python3-pip, python3-yaml]
+    state: present
+
+- name: Install the Python Kubernetes client (kubernetes.core needs a newer one than Ubuntu ships)
+  ansible.builtin.pip:
+    name: kubernetes>=24.2.0
+    break_system_packages: true
+
+- name: Keep chrony running
+  ansible.builtin.service:
+    name: chrony
+    state: started
+    enabled: true
+
+- name: Create a swap file
+  ansible.builtin.command: "fallocate -l {{ swap_size_mb }}M /swapfile"
+  args:
+    creates: /swapfile
+  register: swapfile
+
+- name: Format and enable the swap file
+  when: swapfile.changed
+  ansible.builtin.shell: chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+
+- name: Enable swap at boot
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    line: /swapfile none swap sw 0 0

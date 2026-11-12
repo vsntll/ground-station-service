@@ -1,0 +1,9 @@
+# Takes a fresh Ubuntu host to k3s + Rancher + the full ground station stack. Safe to re-run.
+- name: Configure the ground station host
+  hosts: ground_station
+  become: true
+  roles:
+    - common
+    - k3s
+    - rancher
+    - app
