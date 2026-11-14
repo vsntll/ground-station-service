@@ -1,0 +1,71 @@
+# Deploying to AWS (k3s + Rancher)
+
+`provision.yml` creates one EC2 instance; `site.yml` installs k3s, Rancher and the
+full stack on it; `teardown.yml` deletes everything.
+
+## Cost
+
+New AWS accounts get $100 in credits on the 6-month Free plan. `m7i-flex.large`
+is free-tier eligible and costs about $0.096/hour on demand: roughly 1,000
+running hours, or about 6 weeks left on 24/7.
+
+- **Before launching anything**, create a $25 AWS Budget alert (Billing → Budgets).
+- Run the instance only while building or demoing. Use `teardown.yml` when done.
+  A stopped instance still bills a little for its EBS volume.
+
+## One-time setup
+
+1. Create an IAM user (or use SSO) with EC2 permissions, then on your machine
+   run `aws configure` so `~/.aws/credentials` exists.
+2. In the EC2 console, create a key pair named `ground-station` in `us-east-1`
+   and save it as `~/.ssh/ground-station.pem`. To use other names, change
+   `group_vars/all/vars.yml`.
+3. Create the vault:
+   ```sh
+   cp group_vars/all/vault.example.yml group_vars/all/vault.yml
+   # edit it, then:
+   ansible-vault encrypt group_vars/all/vault.yml
+   ```
+   `vault.yml` is git-ignored even when encrypted.
+
+## Running it
+
+Ansible doesn't run natively on Windows, so use the controller image (or WSL):
+
+```sh
+cd deploy/ansible
+docker build -t gs-ansible .
+docker run --rm -it \
+  -v "$(cd ../.. && pwd):/work" \
+  -v "$HOME/.aws:/root/.aws:ro" \
+  -v "$HOME/.ssh:/root/.ssh:ro" \
+  gs-ansible bash
+
+# inside the container:
+ansible-playbook provision.yml
+ansible-playbook site.yml --ask-vault-pass
+ansible-playbook site.yml --ask-vault-pass   # second run should report changed=0
+ansible-playbook teardown.yml
+```
+
+`site.yml` prints the API, Swagger and Rancher URLs at the end. Rancher uses
+`rancher.<public-ip>.sslip.io` with a self-signed certificate; sign in as
+`admin` with the bootstrap password from the vault.
+
+## kubectl access
+
+Port 6443 isn't open to the internet. `site.yml` fetches
+`kubeconfig-ground-station.yaml` next to the playbooks; tunnel to use it:
+
+```sh
+ssh -i ~/.ssh/ground-station.pem -L 6443:localhost:6443 ubuntu@<public-ip>
+KUBECONFIG=deploy/ansible/kubeconfig-ground-station.yaml kubectl -n ground-station get pods
+```
+
+## Known limitations
+
+- The Renode image on ghcr.io bakes in the demo HMAC key. To use a real key,
+  rebuild it with `--build-arg HMAC_KEY=...`, push it, and put the same value in
+  the vault.
+- The security group allows only the IP you provisioned from. If your IP changes,
+  re-run `provision.yml` to update it.
