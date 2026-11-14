@@ -1,0 +1,48 @@
+- name: Create the namespace
+  kubernetes.core.k8s:
+    kubeconfig: "{{ kubeconfig }}"
+    definition: "{{ lookup('file', playbook_dir + '/../k8s/00-namespace.yaml') | from_yaml }}"
+
+- name: Create the Secret from the vault
+  kubernetes.core.k8s:
+    kubeconfig: "{{ kubeconfig }}"
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: ground-station
+        namespace: ground-station
+      type: Opaque
+      stringData:
+        DB_PASSWORD: "{{ db_password }}"
+        GATEWAY_HMAC_KEY: "{{ gateway_hmac_key }}"
+  no_log: true
+
+- name: Apply the manifests
+  kubernetes.core.k8s:
+    kubeconfig: "{{ kubeconfig }}"
+    definition: "{{ lookup('file', playbook_dir + '/../k8s/' + item) | from_yaml_all | list }}"
+  loop:
+    - 10-postgres.yaml
+    - 20-gateway.yaml
+    - 30-ground-service.yaml
+    - 40-ingress.yaml
+
+- name: Wait for the ground service to be ready
+  kubernetes.core.k8s_info:
+    kubeconfig: "{{ kubeconfig }}"
+    kind: Deployment
+    namespace: ground-station
+    name: ground-service
+    wait: true
+    wait_condition:
+      type: Available
+      status: "True"
+    wait_timeout: 600
+
+- name: Where to find it
+  ansible.builtin.debug:
+    msg:
+      - "API:     http://{{ ansible_host }}/api/telemetry/latest"
+      - "Swagger: http://{{ ansible_host }}/swagger-ui.html"
+      - "Rancher: https://{{ rancher_hostname }} (self-signed cert; user admin, bootstrap password from the vault)"
