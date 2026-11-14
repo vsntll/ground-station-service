@@ -37,9 +37,9 @@
         instance_type: "{{ instance_type }}"
         image_id: "{{ (amis.images | sort(attribute='creation_date') | last).image_id }}"
         key_name: "{{ ssh_key_name }}"
-        security_group: "{{ sg.group_id }}"
-        network:
-          assign_public_ip: true
+        network_interfaces:
+          - assign_public_ip: true
+            groups: ["{{ sg.group_id }}"]
         volumes:
           - device_name: /dev/sda1
             ebs:
