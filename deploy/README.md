@@ -52,6 +52,8 @@ ansible-playbook teardown.yml
 `rancher.<public-ip>.sslip.io` with a self-signed certificate; sign in as
 `admin` with the bootstrap password from the vault.
 
+![Rancher showing the four ground-station workloads Active](img/rancher-workloads.png)
+
 ## kubectl access
 
 Port 6443 isn't open to the internet. `site.yml` fetches
