@@ -10,9 +10,10 @@
     state: present
 
 - name: Install the Python Kubernetes client (kubernetes.core needs a newer one than Ubuntu ships)
-  ansible.builtin.pip:
-    name: kubernetes>=24.2.0
-    break_system_packages: true
+  # --ignore-installed: Debian's urllib3 has no RECORD file, so pip can't uninstall it
+  ansible.builtin.command: pip3 install --break-system-packages --ignore-installed "kubernetes>=24.2.0"
+  args:
+    creates: /usr/local/lib/python3.12/dist-packages/kubernetes
 
 - name: Keep chrony running
   ansible.builtin.service:
