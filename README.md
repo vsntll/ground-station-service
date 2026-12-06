@@ -70,3 +70,37 @@ Swagger UI is at http://localhost:8080/swagger-ui.html.
 | `GATEWAY_HOST` / `GATEWAY_PORT` | `localhost` / `12346` | Bridge address |
 | `DB_URL` / `DB_USER` / `DB_PASSWORD` | `jdbc:postgresql://localhost:5433/groundstation` / `postgres` / `dev` | |
 
+## Forged-frame demo
+
+With the compose stack running, send a frame signed with the wrong key to the
+bridge's inject port, then watch it get counted under `hmac`:
+
+```bash
+python ../Embedded-Telemetry-Gateway/scripts/forge_frame.py localhost 12348
+curl 'localhost:8080/actuator/metrics/gateway.frames.rejected?tag=reason:hmac'
+```
+
+## Tests
+
+```bash
+./mvnw verify
+```
+
+Unit tests cover the frame parser (including the CRC, HMAC and replay attacks),
+the decoders and the limit checker. `IngestComponentTest` starts a real Postgres
+with Testcontainers (so Docker must be running), feeds frame bytes through a
+fake bridge and checks `/api/telemetry` and `/api/alerts`.
+
+## CI
+
+`.github/workflows/ci.yml` runs `./mvnw -B verify` and builds the image on every
+push to `master` and on pull requests (docs-only changes are skipped; it can
+also be started by hand from the Actions tab). On `master` it pushes the image
+to `ghcr.io/vsntll/ground-station-service`. The image runs as a non-root user
+and has a `HEALTHCHECK` on `/actuator/health`.
+
+## Deploying to AWS
+
+`deploy/` holds Kubernetes manifests and Ansible playbooks that take an AWS
+account to the full stack on a single k3s node managed by Rancher, and tear it
+down again. See [deploy/README.md](deploy/README.md).
