@@ -15,10 +15,15 @@ running hours, or about 6 weeks left on 24/7.
 
 ## One-time setup
 
-1. Create an IAM user (or use SSO) with EC2 permissions, then on your machine
-   run `aws configure` so `~/.aws/credentials` exists.
+1. Give the controller AWS credentials with EC2 permissions: `aws configure`
+   (IAM user keys in `~/.aws/credentials`), or `aws login` and pass short-lived
+   keys into the container with
+   `aws configure export-credentials --format env-no-export > aws.env` and
+   `docker run --env-file aws.env ...` (delete `aws.env` afterwards).
 2. In the EC2 console, create a key pair named `ground-station` in `us-east-1`
-   and save it as `~/.ssh/ground-station.pem`. To use other names, change
+   and save it as `~/.ssh/ground-station.pem` with LF line endings (a CRLF key
+   fails with `error in libcrypto`). To use another region, pass
+   `-e aws_region=us-east-2` to every playbook or change
    `group_vars/all/vars.yml`.
 3. Create the vault:
    ```sh
@@ -48,7 +53,10 @@ ansible-playbook site.yml --ask-vault-pass   # second run should report changed=
 ansible-playbook teardown.yml
 ```
 
-`site.yml` prints the API, Swagger and Rancher URLs at the end. Rancher uses
+`site.yml` takes about 5 minutes on a fresh instance and prints the API,
+Swagger and Rancher URLs at the end. The API can return `[]` for the first
+minute or two while Rancher is still starting and the bridge waits to connect to
+Renode. The second run reports `changed=0`. Rancher uses
 `rancher.<public-ip>.sslip.io` with a self-signed certificate; sign in as
 `admin` with the bootstrap password from the vault.
 
